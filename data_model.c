@@ -378,6 +378,33 @@ static bool str_equal(const char* const str1, const char* const str2, size_t str
             (strncmp(str1, str2, str1_len) == 0)) ? true : false;
 }
 
+#ifdef BOARD_HERMOSA
+/*
+ * Convert the PON mode reported by the Hermosa TR-181 script (e.g. "XGSPON")
+ * to the value defined by TR-181 for XPON.ONU.{i}.ANI.{i}.PONMode and
+ * XPON.ONU.{i}.ANI.{i}.Transceiver.{i}.PONMode (e.g. "XGS-PON"). Unrecognised
+ * or empty input is reported as "Unknown", which the ODL enum accepts.
+ */
+static const char* hermosa_pon_mode_to_tr181(const char* mode) {
+    if(mode == NULL) {
+        return "Unknown";
+    }
+    if((strcmp(mode, "GPON") == 0) || (strcmp(mode, "G-PON") == 0)) {
+        return "G-PON";
+    }
+    if((strcmp(mode, "XGPON") == 0) || (strcmp(mode, "XG-PON") == 0)) {
+        return "XG-PON";
+    }
+    if((strcmp(mode, "XGSPON") == 0) || (strcmp(mode, "XGS-PON") == 0)) {
+        return "XGS-PON";
+    }
+    if((strcmp(mode, "NGPON2") == 0) || (strcmp(mode, "NG-PON2") == 0)) {
+        return "NG-PON2";
+    }
+    return "Unknown";
+}
+#endif
+
 static void data_model_for_get_method(const char* name) {
     const size_t name_len = strlen(name);
     char path[128];
@@ -547,7 +574,7 @@ static void data_model_for_get_method(const char* name) {
         blobmsg_add_string(&b, "alias", gpon_hermosa_parse_field("Alias"));
         blobmsg_add_u64(&b, "last_change", gpon_hermosa_parse_field_int("LastChange"));
         blobmsg_add_string(&b, "status", gpon_hermosa_parse_field("Status"));
-        blobmsg_add_string(&b, "pon_mode", gpon_hermosa_parse_field("PONMode"));
+        blobmsg_add_string(&b, "pon_mode", hermosa_pon_mode_to_tr181(gpon_hermosa_parse_field("PONMode")));
         blobmsg_add_u32(&b, "transceiver_number_of_entries", (uint32_t)gpon_hermosa_parse_field_int("TransceiverNumberOfEntries"));
 #else
         /* Marina / Alder / Miami*/
@@ -1069,7 +1096,7 @@ static void data_model_for_get_method(const char* name) {
             blobmsg_add_string(&b, "vendor_name", gpon_hermosa_parse_field("ModuleVendor"));
             blobmsg_add_string(&b, "vendor_part_number", "");
             blobmsg_add_string(&b, "vendor_revision", "");
-            blobmsg_add_string(&b, "pon_mode", gpon_hermosa_parse_field("PONMode"));
+            blobmsg_add_string(&b, "pon_mode", hermosa_pon_mode_to_tr181(gpon_hermosa_parse_field("PONMode")));
             blobmsg_add_string(&b, "connector", gpon_hermosa_parse_field("Connector"));
             blobmsg_add_u64(&b, "nominal_bit_rate_downstream", gpon_hermosa_parse_field_int("NominalBitRateDownstream"));
             blobmsg_add_u64(&b, "nominal_bit_rate_upstream",   gpon_hermosa_parse_field_int("NominalBitRateUpstream"));
